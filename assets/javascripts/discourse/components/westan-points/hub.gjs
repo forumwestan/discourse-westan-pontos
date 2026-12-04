@@ -41,9 +41,9 @@ export default class WestanPointsHub extends Component {
   @tracked rewardDraft = this.emptyRewardDraft();
   @tracked adjustment = { username: "", amount: 0, description: "" };
   @tracked balanceHidden = this.loadBalanceHidden();
-  @tracked balanceSwapTick = 0;
   @tracked searchOpen = false;
   @tracked searchQuery = "";
+  filterPillCleanup = null;
 
   loadBalanceHidden() {
     try {
@@ -159,18 +159,6 @@ export default class WestanPointsHub extends Component {
     return new Intl.NumberFormat("pt-BR").format(this.wallet.lifetime_spent || 0);
   }
 
-  get displayedBalanceText() {
-    return this.balanceHidden ? "*******" : this.formattedBalance;
-  }
-
-  get balanceChars() {
-    const tick = this.balanceSwapTick;
-    return [...this.displayedBalanceText].map((char, index) => ({
-      char,
-      key: `${tick}-${this.balanceHidden ? "h" : "v"}-${index}`,
-    }));
-  }
-
   get latestTransaction() {
     return this.transactions[0] || null;
   }
@@ -191,19 +179,122 @@ export default class WestanPointsHub extends Component {
     return this.isMultiplierEligible ? `${this.rules.vip_multiplier || 2}x VIP` : "1x Padrão";
   }
 
-  get balanceClass() {
-    return this.formattedBalance.length > 9 ? "westan-points-balance is-large-number" : "westan-points-balance";
-  }
-
   @action
   toggleBalanceHidden() {
     this.balanceHidden = !this.balanceHidden;
-    this.balanceSwapTick++;
     try {
       window.localStorage?.setItem("westan_points_balance_hidden", this.balanceHidden ? "1" : "0");
     } catch {
       // Ignore storage failures in restricted contexts.
     }
+  }
+
+  @action
+  setupFilterPill(container) {
+    this.teardownFilterPill();
+    if (!container || typeof window === "undefined") {
+      return;
+    }
+
+    let frame = 0;
+    let previous = null;
+    let pointerTarget = null;
+    let pointerTime = 0;
+
+    const place = (active, animate) => {
+      if (!active || active.offsetWidth === 0) {
+        container.removeAttribute("data-wp-pill");
+        return;
+      }
+      const listRect = container.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      const x = activeRect.left - listRect.left + container.scrollLeft - container.clientLeft;
+      const y = activeRect.top - listRect.top + container.scrollTop - container.clientTop;
+      container.toggleAttribute("data-wp-pill-moving", Boolean(animate));
+      container.style.setProperty("--wp-pill-x", `${x}px`);
+      container.style.setProperty("--wp-pill-y", `${y}px`);
+      container.style.setProperty("--wp-pill-width", `${activeRect.width}px`);
+      container.style.setProperty("--wp-pill-height", `${activeRect.height}px`);
+      container.setAttribute("data-wp-pill", "");
+    };
+
+    const update = (isResize = false) => {
+      frame = 0;
+      if (!container.isConnected) {
+        return;
+      }
+      const active = container.querySelector('button.is-active, button[aria-pressed="true"]');
+      const key = active?.dataset?.filter || null;
+      const changed = key !== previous;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const movedByPointer =
+        !isResize && changed && previous && key === pointerTarget && now - pointerTime < 1500;
+      place(active, movedByPointer);
+      if (movedByPointer) {
+        pointerTarget = null;
+      }
+      previous = key;
+    };
+
+    const schedule = (isResize = false) => {
+      if (frame) {
+        return;
+      }
+      if (typeof requestAnimationFrame === "function") {
+        frame = requestAnimationFrame(() => update(isResize));
+      } else {
+        update(isResize);
+      }
+    };
+
+    const onPointerDown = (event) => {
+      const btn = event.target?.closest?.("button[data-filter]");
+      if (btn) {
+        pointerTarget = btn.dataset.filter;
+        pointerTime = typeof performance !== "undefined" ? performance.now() : Date.now();
+      }
+    };
+
+    const onKeyDown = () => {
+      pointerTarget = null;
+    };
+
+    const observer =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => schedule(false))
+        : null;
+    observer?.observe(container, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-pressed", "class"],
+    });
+
+    const resize =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => schedule(true))
+        : null;
+    resize?.observe(container);
+
+    container.addEventListener("pointerdown", onPointerDown, { passive: true });
+    container.addEventListener("keydown", onKeyDown);
+
+    update(false);
+
+    this.filterPillCleanup = () => {
+      if (frame && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(frame);
+      }
+      observer?.disconnect();
+      resize?.disconnect();
+      container.removeEventListener("pointerdown", onPointerDown);
+      container.removeEventListener("keydown", onKeyDown);
+      this.filterPillCleanup = null;
+    };
+  }
+
+  teardownFilterPill() {
+    this.filterPillCleanup?.();
   }
 
   @action
@@ -267,6 +358,7 @@ export default class WestanPointsHub extends Component {
   willDestroy() {
     super.willDestroy(...arguments);
     this.recipientGeneration++;
+    this.teardownFilterPill();
     this.infoDialog?.close();
   }
 
@@ -811,6 +903,21 @@ export default class WestanPointsHub extends Component {
                 </button>
               </div>
 
+              <button
+                type="button"
+                class="wp-icon-btn"
+                aria-label={{if this.balanceHidden "Mostrar valores" "Ocultar valores"}}
+                title={{if this.balanceHidden "Mostrar valores" "Ocultar valores"}}
+                aria-pressed={{this.balanceHidden}}
+                {{on "click" this.toggleBalanceHidden}}
+              >
+                {{#if this.balanceHidden}}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" /></svg>
+                {{else}}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+                {{/if}}
+              </button>
+
               {{#if this.canManage}}
                 <button type="button" class="wp-icon-btn" aria-label="Gerenciar benefícios" title="Gerenciar benefícios" {{on "click" this.openConfig}}>
                   {{dIcon "gear"}}
@@ -823,53 +930,68 @@ export default class WestanPointsHub extends Component {
             </div>
           </div>
 
-          <div class="wp-wallet-balance-center">
-            <div class="wp-wallet-balance-label">
-              <span>Saldo de pontos</span>
-              <button
-                type="button"
-                class="wp-eye-btn"
-                aria-label={{if this.balanceHidden "Mostrar saldo" "Ocultar saldo"}}
-                aria-pressed={{this.balanceHidden}}
-                {{on "click" this.toggleBalanceHidden}}
-              >
-                {{#if this.balanceHidden}}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" /></svg>
-                {{else}}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
-                {{/if}}
+          <div class="wp-swap-embedded">
+            <div class="wp-swap-grid">
+              <div class="wp-swap-box">
+                <div class="wp-swap-box__top">
+                  <strong class="wp-swap-box__val" aria-live="polite">{{if this.balanceHidden "•••••" this.formattedBalance}}</strong>
+                  <span class="wp-swap-chip">
+                    <span class="wp-swap-chip__dot is-purple" aria-hidden="true">★</span>
+                    <span>SALDO</span>
+                  </span>
+                </div>
+                <div class="wp-swap-box__foot">
+                  <span>Acumulados: {{if this.balanceHidden "•••" this.formattedEarned}} pts</span>
+                  <span>Usados: {{if this.balanceHidden "•••" this.formattedSpent}} pts</span>
+                </div>
+              </div>
+
+              <div class="wp-swap-box is-deep">
+                <div class="wp-swap-box__top">
+                  <strong class={{if this.latestTransaction (concat "wp-swap-box__val " this.latestTransaction.amount_class) "wp-swap-box__val"}}>
+                    {{#if this.balanceHidden}}
+                      •••
+                    {{else if this.latestTransaction}}
+                      {{this.latestTransaction.amount_label}}
+                    {{else}}
+                      0
+                    {{/if}}
+                  </strong>
+                  <span class="wp-swap-chip">
+                    <span class="wp-swap-chip__dot is-pink" aria-hidden="true">⚡</span>
+                    <span>MOV.</span>
+                  </span>
+                </div>
+                <div class="wp-swap-box__foot">
+                  <span>{{if this.latestTransaction this.latestTransaction.description "Sem movimentações"}}</span>
+                  <span>{{if this.latestTransaction this.latestTransaction.date_label "—"}}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="wp-swap-telemetry">
+              {{#if this.transferAllowance}}
+                <button type="button" class="wp-swap-stat" {{on "click" this.openTransferSection}}>
+                  <strong>{{this.transferAllowance.remaining}} pts <span aria-hidden="true">›</span></strong>
+                  <small>DISPONÍVEL P/ TRANSFERIR</small>
+                </button>
+              {{/if}}
+              <button type="button" class="wp-swap-stat" {{on "click" this.toggleInfo}}>
+                <strong>{{this.multiplierLabel}} <span aria-hidden="true">›</span></strong>
+                <small>MULTIPLICADOR</small>
+              </button>
+              <button type="button" class="wp-swap-stat" {{on "click" this.toggleInfo}}>
+                <strong>Post: +{{this.rules.points_per_post}} · Tópico: +{{this.rules.points_per_topic}}</strong>
+                <small>REGRAS DE PONTUAÇÃO</small>
               </button>
             </div>
 
-            <div class={{concat "wp-balance-swap " this.balanceClass}} aria-live="polite">
-              <strong class={{if this.balanceHidden "wp-balance-digits is-masked" "wp-balance-digits"}}>
-                {{#each this.balanceChars key="key" as |item|}}
-                  <span class="wp-balance-char">{{item.char}}</span>
-                {{/each}}
-              </strong>
-              {{#unless this.balanceHidden}}
-                <span class="wp-balance-unit">pts</span>
-              {{/unless}}
-            </div>
-
-            <div class="wp-balance-delta-slot">
-              {{#if this.balanceHidden}}
-                <span class="wp-balance-delta-masked" aria-hidden="true">*****</span>
-              {{else if this.latestTransaction}}
-                <span class={{concat "wp-balance-delta " this.latestTransaction.amount_class}}>
-                  {{dIcon this.latestTransaction.icon}}
-                  <b>{{this.latestTransaction.amount_label}} pts</b>
-                  <span>· {{this.latestTransaction.description}}</span>
-                </span>
-              {{else}}
-                <span class="wp-balance-delta is-neutral">Nenhuma movimentação recente</span>
-              {{/if}}
-            </div>
-
             {{#if this.nextExpiration}}
-              <div class="wp-wallet-expiration" role="status">
-                {{dIcon "clock-rotate-left"}}
-                <span><b>{{if this.balanceHidden "•••" this.nextExpiration.amount}} pontos</b> expiram em {{this.nextExpirationLabel}}</span>
+              <div class="wp-wallet-expiration-row">
+                <div class="wp-wallet-expiration" role="status">
+                  {{dIcon "clock-rotate-left"}}
+                  <span><b>{{if this.balanceHidden "•••" this.nextExpiration.amount}} pontos</b> expiram em {{this.nextExpirationLabel}}</span>
+                </div>
               </div>
             {{/if}}
           </div>
@@ -892,63 +1014,6 @@ export default class WestanPointsHub extends Component {
               <span class="wp-wallet-action__label">Minhas trocas</span>
             </button>
           </nav>
-        </div>
-
-        <div class="wp-swap-panel">
-          <div class="wp-swap-grid">
-            <div class="wp-swap-box">
-              <div class="wp-swap-box__top">
-                <strong class="wp-swap-box__val">{{if this.balanceHidden "•••••" this.formattedEarned}}</strong>
-                <span class="wp-swap-chip">
-                  <span class="wp-swap-chip__dot is-purple" aria-hidden="true">★</span>
-                  <span>ACUMULADOS</span>
-                </span>
-              </div>
-              <div class="wp-swap-box__foot">
-                <span>Usados: {{if this.balanceHidden "•••" this.formattedSpent}} pts</span>
-                <span>Saldo: {{if this.balanceHidden "•••" this.formattedBalance}} pts</span>
-              </div>
-            </div>
-
-            <div class="wp-swap-box is-deep">
-              <div class="wp-swap-box__top">
-                <strong class={{if this.latestTransaction (concat "wp-swap-box__val " this.latestTransaction.amount_class) "wp-swap-box__val"}}>
-                  {{#if this.balanceHidden}}
-                    •••
-                  {{else if this.latestTransaction}}
-                    {{this.latestTransaction.amount_label}}
-                  {{else}}
-                    0
-                  {{/if}}
-                </strong>
-                <span class="wp-swap-chip">
-                  <span class="wp-swap-chip__dot is-pink" aria-hidden="true">⚡</span>
-                  <span>MOV.</span>
-                </span>
-              </div>
-              <div class="wp-swap-box__foot">
-                <span>{{if this.latestTransaction this.latestTransaction.description "Sem movimentações"}}</span>
-                <span>{{if this.latestTransaction this.latestTransaction.date_label "—"}}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="wp-swap-telemetry">
-            {{#if this.transferAllowance}}
-              <button type="button" class="wp-swap-stat" {{on "click" this.openTransferSection}}>
-                <strong>{{this.transferAllowance.remaining}} pts <span aria-hidden="true">›</span></strong>
-                <small>DISPONÍVEL P/ TRANSFERIR</small>
-              </button>
-            {{/if}}
-            <button type="button" class="wp-swap-stat" {{on "click" this.toggleInfo}}>
-              <strong>{{this.multiplierLabel}} <span aria-hidden="true">›</span></strong>
-              <small>MULTIPLICADOR</small>
-            </button>
-            <button type="button" class="wp-swap-stat" {{on "click" this.toggleInfo}}>
-              <strong>Post: +{{this.rules.points_per_post}} · Tópico: +{{this.rules.points_per_topic}}</strong>
-              <small>REGRAS DE PONTUAÇÃO</small>
-            </button>
-          </div>
         </div>
       </header>
 
@@ -1083,8 +1148,10 @@ export default class WestanPointsHub extends Component {
       {{#if this.isHistorySection}}
         <section class="westan-points-section">
           <div class="westan-points-section__heading"><div><small>SUA CONTA</small><h2>Movimentações</h2></div>{{dIcon "clock-rotate-left"}}</div>
-          <div class="westan-points-filters" aria-label="Filtrar movimentações">
-            {{#each this.historyFilters as |filter|}}<button type="button" aria-pressed={{filter.selected}} data-filter={{filter.id}} {{on "click" this.changeHistoryFilter}}>{{filter.label}}</button>{{/each}}
+          <div class="westan-points-filters-bar">
+            <div class="westan-points-filters" aria-label="Filtrar movimentações" {{didInsert this.setupFilterPill}}>
+              {{#each this.historyFilters as |filter|}}<button type="button" class={{if filter.selected "is-active"}} aria-pressed={{if filter.selected "true" "false"}} data-filter={{filter.id}} {{on "click" this.changeHistoryFilter}}>{{filter.label}}</button>{{/each}}
+            </div>
             {{#if this.searchQuery}}
               <button type="button" class="wp-clear-search-pill" {{on "click" this.clearSearch}}>Filtro: “{{this.searchQuery}}” ×</button>
             {{/if}}
