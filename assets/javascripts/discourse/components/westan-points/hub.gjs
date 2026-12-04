@@ -1147,7 +1147,7 @@ export default class WestanPointsHub extends Component {
 
       {{#if this.isHistorySection}}
         <section class="westan-points-section">
-          <div class="westan-points-section__heading"><div><small>SUA CONTA</small><h2>Movimentações</h2></div>{{dIcon "clock-rotate-left"}}</div>
+          <div class="westan-points-section__heading"><div><h2>Movimentações</h2></div>{{dIcon "clock-rotate-left"}}</div>
           <div class="westan-points-filters-bar">
             <div class="westan-points-filters" aria-label="Filtrar movimentações" {{didInsert this.setupFilterPill}}>
               {{#each this.historyFilters as |filter|}}<button type="button" class={{if filter.selected "is-active"}} aria-pressed={{if filter.selected "true" "false"}} data-filter={{filter.id}} {{on "click" this.changeHistoryFilter}}>{{filter.label}}</button>{{/each}}
