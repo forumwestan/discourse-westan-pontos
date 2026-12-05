@@ -193,7 +193,9 @@ export default class WestanPointsHub extends Component {
   }
 
   get hasSocialMissions() {
-    return this.socialMissions.some((mission) => Number(mission.amount || 0) > 0);
+    return this.socialMissions.some(
+      (mission) => Number(mission.amount || 0) > 0 && !mission.claimed
+    );
   }
 
   get socialBonusAmount() {

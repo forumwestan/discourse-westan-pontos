@@ -43,9 +43,8 @@
   margin-top: calc(var(--wb-card-padding, 16px) * -1);
   margin-inline: calc(var(--wb-card-padding, 16px) * -1);
   padding: 22px 24px 24px;
-  border: 0;
-  border-bottom: 1px solid var(--wp-border);
-  border-radius: 0 0 28px 28px;
+  border: 1px solid var(--wp-border);
+  border-radius: var(--wb-shell-radius, 28px);
   background: var(--wp-surface);
   box-shadow: var(--wb-shadow, 0 12px 28px -20px rgb(0 0 0 / 0.16));
 }
@@ -1451,7 +1450,7 @@
     margin-top: -12px;
     margin-inline: -12px;
     padding: 18px 16px 20px;
-    border-radius: 0 0 24px 24px;
+    border-radius: var(--wb-shell-radius, 24px);
   }
 
   .wp-account-pill__avatar,
