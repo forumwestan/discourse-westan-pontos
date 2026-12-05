@@ -158,6 +158,7 @@ function hub() {
   assert.equal(socialOpened[0][0], 'https://x.com/forumwestan');
   assert.equal(instance.wallet.balance, 110);
   assert.equal(instance.socialMissions[0].claimed, true);
+  assert.equal(instance.hasSocialMissions, false, 'section hides once all social missions are claimed');
   await instance.claimSocialMission({ currentTarget: { dataset: { platform: 'twitter' } } });
   assert.equal(requests.length, 1, 'claimed social mission must not fire twice');
   console.log('PASS: inline review/cancel/success/error, selection, stale search, double-click, idempotent retry, refresh failure, config access and social follow bonus.');
