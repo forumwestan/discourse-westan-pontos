@@ -43,6 +43,8 @@ export default class WestanPointsHub extends Component {
   @tracked balanceHidden = this.loadBalanceHidden();
   @tracked searchOpen = false;
   @tracked searchQuery = "";
+  @tracked claimingSocialId = null;
+  @tracked socialFeedback = "";
   filterPillCleanup = null;
 
   loadBalanceHidden() {
@@ -177,6 +179,70 @@ export default class WestanPointsHub extends Component {
 
   get multiplierLabel() {
     return this.isMultiplierEligible ? `${this.rules.vip_multiplier || 2}x VIP` : "1x Padrão";
+  }
+
+  get socialMissions() {
+    return (this.data.social_missions || []).map((mission) => ({
+      ...mission,
+      isTwitter: mission.id === "twitter",
+      isInstagram: mission.id === "instagram",
+      isBluesky: mission.id === "bluesky",
+      isClaiming: this.claimingSocialId === mission.id,
+      disabled: Boolean(mission.claimed) || this.claimingSocialId === mission.id,
+    }));
+  }
+
+  get hasSocialMissions() {
+    return this.socialMissions.some((mission) => Number(mission.amount || 0) > 0);
+  }
+
+  get socialBonusAmount() {
+    return this.rules.social_bonus_amount ?? 10;
+  }
+
+  @action
+  async claimSocialMission(event) {
+    const platform = event.currentTarget?.dataset?.platform;
+    const mission = this.socialMissions.find((item) => item.id === platform);
+    if (!mission || mission.disabled) {
+      return;
+    }
+
+    if (mission.url && typeof window !== "undefined" && typeof window.open === "function") {
+      window.open(mission.url, "_blank", "noopener,noreferrer");
+    }
+
+    this.claimingSocialId = platform;
+    this.socialFeedback = "";
+    try {
+      const result = await ajax("/westan/pontos/social-follow", {
+        type: "POST",
+        data: { platform },
+      });
+      if (this.isDestroying || this.isDestroyed) {
+        return;
+      }
+      const nextTransactions =
+        result.transaction &&
+        !(this.data.transactions || []).some((tx) => tx.id === result.transaction.id)
+          ? [result.transaction, ...(this.data.transactions || [])]
+          : this.data.transactions || [];
+      this.data = {
+        ...this.data,
+        wallet: result.wallet || this.data.wallet,
+        social_missions: result.social_missions || this.data.social_missions,
+        transactions: nextTransactions,
+      };
+      this.socialFeedback = result.already_claimed
+        ? `Você já resgatou os pontos de ${mission.label}.`
+        : `+${mission.amount} pontos creditados por seguir no ${mission.label}!`;
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.claimingSocialId = null;
+      }
+    }
   }
 
   @action
@@ -944,6 +1010,12 @@ export default class WestanPointsHub extends Component {
                   <span>Acumulados: {{if this.balanceHidden "•••" this.formattedEarned}} pts</span>
                   <span>Usados: {{if this.balanceHidden "•••" this.formattedSpent}} pts</span>
                 </div>
+                {{#if this.nextExpiration}}
+                  <div class="wp-swap-box__expiration" role="status">
+                    {{dIcon "clock-rotate-left"}}
+                    <span><b>{{if this.balanceHidden "•••" this.nextExpiration.amount}} pontos</b> expiram em {{this.nextExpirationLabel}}</span>
+                  </div>
+                {{/if}}
               </div>
 
               <div class="wp-swap-box is-deep">
@@ -981,19 +1053,10 @@ export default class WestanPointsHub extends Component {
                 <small>MULTIPLICADOR</small>
               </button>
               <button type="button" class="wp-swap-stat" {{on "click" this.toggleInfo}}>
-                <strong>Post: +{{this.rules.points_per_post}} · Tópico: +{{this.rules.points_per_topic}}</strong>
+                <strong>Tópico criado: +{{this.rules.points_per_topic}} pts</strong>
                 <small>REGRAS DE PONTUAÇÃO</small>
               </button>
             </div>
-
-            {{#if this.nextExpiration}}
-              <div class="wp-wallet-expiration-row">
-                <div class="wp-wallet-expiration" role="status">
-                  {{dIcon "clock-rotate-left"}}
-                  <span><b>{{if this.balanceHidden "•••" this.nextExpiration.amount}} pontos</b> expiram em {{this.nextExpirationLabel}}</span>
-                </div>
-              </div>
-            {{/if}}
           </div>
 
           <nav class="wp-wallet-actions" aria-label="Navegação de pontos">
@@ -1017,17 +1080,68 @@ export default class WestanPointsHub extends Component {
         </div>
       </header>
 
+      {{#if this.hasSocialMissions}}
+        <section class="wp-social-bonus" aria-label="Pontos extras">
+          <div class="wp-social-bonus__head">
+            <div>
+              <h2>Pontos extras</h2>
+              <p>Siga a Westan nas redes sociais e ganhe +{{this.socialBonusAmount}} pontos em cada plataforma (válido 1x por conta).</p>
+            </div>
+          </div>
+
+          <div class="wp-social-bonus__grid">
+            {{#each this.socialMissions key="id" as |mission|}}
+              <div class={{if mission.claimed "wp-social-card is-claimed" "wp-social-card"}}>
+                <div class={{concat "wp-social-card__icon is-" mission.id}} aria-hidden="true">
+                  {{#if mission.isTwitter}}
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+                  {{else if mission.isInstagram}}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
+                  {{else}}
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z" /></svg>
+                  {{/if}}
+                </div>
+                <div class="wp-social-card__meta">
+                  <strong>{{mission.label}}</strong>
+                  <span>+{{mission.amount}} pts</span>
+                </div>
+                <button
+                  type="button"
+                  class="wp-social-card__btn"
+                  data-platform={{mission.id}}
+                  disabled={{mission.disabled}}
+                  {{on "click" this.claimSocialMission}}
+                >
+                  {{#if mission.claimed}}
+                    {{dIcon "check"}} Seguido
+                  {{else if mission.isClaiming}}
+                    Creditando…
+                  {{else}}
+                    Seguir
+                  {{/if}}
+                </button>
+              </div>
+            {{/each}}
+          </div>
+
+          {{#if this.socialFeedback}}
+            <p class="wp-social-bonus__feedback" role="status">{{this.socialFeedback}}</p>
+          {{/if}}
+        </section>
+      {{/if}}
+
       {{#if this.showInfo}}
         <dialog class="westan-points-info" aria-labelledby="wp-info-title" {{didInsert this.openInfoDialog}} {{on "close" this.closeInfo}} {{on "click" this.dismissInfoBackdrop}}>
           <button type="button" aria-label="Fechar" {{on "click" this.toggleInfo}}>{{dIcon "xmark"}}</button>
           <h2 id="wp-info-title">Como funciona</h2>
           <div class="westan-points-rules" aria-label="Regras de pontuação">
-            <span><b>+{{this.rules.points_per_post}}</b> por post</span>
-            <span><b>+{{this.rules.points_per_topic}}</b> por tópico</span>
+            <span><b>+{{this.rules.points_per_topic}}</b> por tópico criado</span>
             <span><b>{{this.rules.vip_multiplier}}x</b> para VIP elegível</span>
+            <span><b>+{{this.socialBonusAmount}}</b> por rede social seguida</span>
             <span><b>Validade:</b> ciclo trimestral</span>
           </div>
-          <p>Participe da comunidade para acumular pontos. Ao criar um tópico você recebe {{this.rules.points_per_topic}} pontos; cada resposta rende {{this.rules.points_per_post}} ponto. Somente membros VIP pagantes, incluídos no grupo elegível, recebem o multiplicador.</p>
+          <p>Participe da comunidade criando novos tópicos para acumular pontos. Cada tópico criado rende {{this.rules.points_per_topic}} pontos (respostas em tópicos não pontuam). Somente membros VIP pagantes, incluídos no grupo elegível, recebem o multiplicador.</p>
+          <p>Você também pode ganhar pontos extras seguindo os perfis oficiais da Westan no Twitter/X, Instagram e Bluesky (+{{this.socialBonusAmount}} pontos em cada plataforma, válido uma única vez por conta).</p>
           <p>O VIP resgatado com pontos mantém os benefícios do grupo VIP durante o período da oferta, mas a pontuação continua em 1x.</p>
           <p>Os pontos são organizados em ciclos trimestrais. Por exemplo, tudo o que for conquistado em junho, julho e agosto pode ser usado até 30 de setembro; o saldo restante desse ciclo expira em 1º de outubro.</p>
           <p>Nas trocas, usamos primeiro os pontos do ciclo que vence antes. Assim, somente o saldo não utilizado de cada trimestre expira.</p>

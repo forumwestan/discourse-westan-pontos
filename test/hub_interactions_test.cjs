@@ -127,5 +127,38 @@ function hub() {
   assert.equal(instance.isConfigPage, true);
   instance.currentUser = {};
   assert.equal(instance.isConfigPage, false);
-  console.log('PASS: inline review/cancel/success/error, selection, stale search, double-click, idempotent retry, refresh failure and config access.');
+
+  let socialOpened = [];
+  context.window.open = (...args) => socialOpened.push(args);
+  instance = hub();
+  instance.data = {
+    ...instance.data,
+    wallet: { balance: 100, lifetime_earned: 100, lifetime_spent: 0 },
+    social_missions: [
+      { id: 'twitter', label: 'Twitter / X', url: 'https://x.com/forumwestan', amount: 10, claimed: false },
+      { id: 'instagram', label: 'Instagram', url: 'https://instagram.com/forumwestan', amount: 10, claimed: true },
+    ],
+    transactions: [],
+  };
+  transport = (url) => {
+    assert.equal(url, '/westan/pontos/social-follow');
+    return {
+      success: true,
+      already_claimed: false,
+      wallet: { balance: 110, lifetime_earned: 110, lifetime_spent: 0 },
+      transaction: { id: 99, amount: 10, kind: 'social_follow', description: 'Bônus por seguir no Twitter / X' },
+      social_missions: [
+        { id: 'twitter', label: 'Twitter / X', url: 'https://x.com/forumwestan', amount: 10, claimed: true },
+        { id: 'instagram', label: 'Instagram', url: 'https://instagram.com/forumwestan', amount: 10, claimed: true },
+      ],
+    };
+  };
+  await instance.claimSocialMission({ currentTarget: { dataset: { platform: 'twitter' } } });
+  assert.equal(socialOpened.length, 1);
+  assert.equal(socialOpened[0][0], 'https://x.com/forumwestan');
+  assert.equal(instance.wallet.balance, 110);
+  assert.equal(instance.socialMissions[0].claimed, true);
+  await instance.claimSocialMission({ currentTarget: { dataset: { platform: 'twitter' } } });
+  assert.equal(requests.length, 1, 'claimed social mission must not fire twice');
+  console.log('PASS: inline review/cancel/success/error, selection, stale search, double-click, idempotent retry, refresh failure, config access and social follow bonus.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

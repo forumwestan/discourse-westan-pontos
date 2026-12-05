@@ -1,9 +1,13 @@
 en:
   site_settings:
     westan_points_enabled: "Enable the Westan points and rewards plugin."
-    westan_points_per_post: "Points awarded for a regular reply."
+    westan_points_per_post: "Points awarded for a regular reply (disabled: only created topics are scored)."
     westan_points_per_topic: "Points awarded for creating a topic."
     westan_points_vip_multiplier: "Multiplier applied only to members of the eligible paid VIP group."
+    westan_points_social_bonus_amount: "One-time bonus points awarded per social platform followed."
+    westan_points_social_twitter_url: "Official Westan Twitter / X profile URL for social follow bonus."
+    westan_points_social_instagram_url: "Official Westan Instagram profile URL for social follow bonus."
+    westan_points_social_bluesky_url: "Official Westan Bluesky profile URL for social follow bonus."
     westan_points_vip_group: "Group used for VIP benefits, including temporary access redeemed with points."
     westan_points_eligible_vip_group: "Paid VIP eligibility group whose members receive the points multiplier."
     westan_points_excluded_categories: "Categories whose posts and topics do not award points."

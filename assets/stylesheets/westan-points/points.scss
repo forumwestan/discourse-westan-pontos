@@ -15,11 +15,17 @@
   --wp-ease-out: var(--westan-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   --wp-pill-fill: var(--tertiary, var(--wp-accent-2));
   --wp-pill-text: var(--wb-pill-text, #fff);
+  --wp-home-grad:
+    radial-gradient(62% 72% at 62% 24%, rgba(255, 108, 62, 0.72) 0%, transparent 62%),
+    radial-gradient(88% 76% at 50% 34%, rgba(250, 80, 150, 0.86) 0%, transparent 66%),
+    radial-gradient(74% 68% at 14% 14%, rgba(170, 162, 238, 0.94) 0%, transparent 72%),
+    radial-gradient(84% 72% at 86% 90%, rgba(184, 210, 255, 0.96) 0%, transparent 74%),
+    linear-gradient(135deg, #aaa2ee 0%, #fa5096 52%, #b8d2ff 100%);
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: 4px 0 48px;
+  padding: 0 0 48px;
   color: var(--wp-text);
 }
 
@@ -28,15 +34,18 @@
 .wp-wallet-shell {
   display: grid;
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .wp-wallet-card {
   position: relative;
   box-sizing: border-box;
+  margin-top: calc(var(--wb-card-padding, 16px) * -1);
+  margin-inline: calc(var(--wb-card-padding, 16px) * -1);
   padding: 22px 24px 24px;
-  border: 1px solid var(--wp-border);
-  border-radius: 30px;
+  border: 0;
+  border-bottom: 1px solid var(--wp-border);
+  border-radius: 0 0 28px 28px;
   background: var(--wp-surface);
   box-shadow: var(--wb-shadow, 0 12px 28px -20px rgb(0 0 0 / 0.16));
 }
@@ -46,20 +55,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .wp-account-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   max-width: 100%;
-  padding: 5px 12px 5px 5px;
-  border: 1px solid var(--wp-border);
-  border-radius: 999px;
-  background: var(--wp-shell);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .wp-account-pill__avatar,
@@ -67,8 +76,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   object-fit: cover;
   background: var(--wp-soft);
@@ -77,6 +86,7 @@
 
 .wp-account-pill__meta {
   display: grid;
+  gap: 2px;
   min-width: 0;
   line-height: 1.15;
 
@@ -84,25 +94,25 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.88rem;
-    font-weight: 750;
+    font-size: 1.2rem;
+    font-weight: 850;
     color: var(--wp-text);
   }
 
   small {
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     font-weight: 600;
     color: var(--wp-muted);
   }
 }
 
 .wp-account-pill__vip {
-  margin-left: 2px;
-  padding: 3px 8px;
+  margin-left: 4px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: linear-gradient(135deg, #f9d953, #d48900);
   color: #211300;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-style: normal;
   font-weight: 900;
   white-space: nowrap;
@@ -245,21 +255,23 @@
   .wp-wallet-action__icon {
     display: grid;
     place-items: center;
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     border-radius: 16px;
-    border: 1px solid var(--wp-border);
-    background: var(--wp-shell);
-    color: var(--wp-text);
+    border: 1px solid rgb(255 255 255 / 0.25);
+    background: var(--wp-home-grad);
+    color: #fff;
+    opacity: 0.76;
+    box-shadow: 0 8px 18px -12px rgba(250, 80, 150, 0.45);
     transition:
-      background-color 160ms ease,
-      color 160ms ease,
-      border-color 160ms ease,
+      opacity 160ms ease,
+      transform 160ms var(--wp-ease-out),
       box-shadow 180ms ease;
 
     .d-icon {
-      width: 18px;
-      height: 18px;
+      width: 19px;
+      height: 19px;
+      filter: drop-shadow(0 1px 2px rgba(32, 10, 48, 0.28));
     }
   }
 
@@ -272,10 +284,11 @@
     color: var(--wp-text);
 
     .wp-wallet-action__icon {
-      border-color: transparent;
-      background: linear-gradient(135deg, var(--wp-accent), var(--wp-accent-2));
-      color: #fff;
-      box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--wp-accent) 70%, transparent);
+      opacity: 1;
+      border-color: rgb(255 255 255 / 0.55);
+      box-shadow:
+        0 0 0 2.5px color-mix(in srgb, #fa5096 45%, var(--wp-accent-2)),
+        0 12px 24px -10px rgba(250, 80, 150, 0.65);
     }
   }
 
@@ -284,7 +297,8 @@
       color: var(--wp-text);
 
       .wp-wallet-action__icon {
-        background: var(--wp-soft);
+        opacity: 0.94;
+        transform: translateY(-1px);
       }
     }
   }
@@ -402,6 +416,176 @@
   span:last-child {
     flex: 0 0 auto;
     white-space: nowrap;
+  }
+}
+
+.wp-swap-box__expiration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--wp-text) 9%, transparent);
+  color: var(--wp-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  .d-icon {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+    color: var(--wp-accent-2);
+  }
+
+  b {
+    color: var(--wp-text);
+  }
+}
+
+/* ==================== Pontos Extras (Redes Sociais) ==================== */
+
+.wp-social-bonus {
+  margin-bottom: 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--wp-border);
+  border-radius: 24px;
+  background: var(--wp-surface);
+  box-shadow: var(--wb-shadow, 0 10px 24px -18px rgb(0 0 0 / 0.12));
+
+  &__head {
+    margin-bottom: 14px;
+
+    h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 850;
+      color: var(--wp-text);
+    }
+
+    p {
+      margin: 4px 0 0;
+      color: var(--wp-muted);
+      font-size: 0.82rem;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+
+    @media (max-width: 720px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__feedback {
+    margin: 12px 0 0;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, #16a34a 12%, var(--wp-surface));
+    color: color-mix(in srgb, #15803d 88%, var(--wp-text));
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+}
+
+.wp-social-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--wp-border);
+  border-radius: 16px;
+  background: var(--wp-shell);
+
+  &.is-claimed {
+    opacity: 0.78;
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: #fff;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &.is-twitter {
+      background: #111114;
+    }
+
+    &.is-instagram {
+      background: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #8134af 100%);
+    }
+
+    &.is-bluesky {
+      background: #0085ff;
+    }
+  }
+
+  &__meta {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 auto;
+    line-height: 1.2;
+
+    strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--wp-text);
+    }
+
+    span {
+      font-size: 0.76rem;
+      font-weight: 750;
+      color: var(--wp-accent-2);
+    }
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--tertiary, var(--wp-accent-2));
+    color: var(--wb-pill-text, #fff);
+    font-size: 0.78rem;
+    font-weight: 800;
+    white-space: nowrap;
+    touch-action: manipulation;
+    user-select: none;
+    transition: transform 120ms var(--wp-ease-out), opacity 150ms ease;
+
+    &:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 1;
+      background: color-mix(in srgb, #16a34a 15%, var(--wp-surface));
+      color: color-mix(in srgb, #15803d 88%, var(--wp-text));
+    }
+
+    .d-icon {
+      width: 12px;
+      height: 12px;
+    }
   }
 }
 
@@ -1260,12 +1444,24 @@
   .westan-points-shell {
     width: 100%;
     max-width: 100%;
-    padding: 4px 0 40px;
+    padding: 0 0 40px;
   }
 
   .wp-wallet-card {
-    padding: 16px 14px 18px;
-    border-radius: 24px;
+    margin-top: -12px;
+    margin-inline: -12px;
+    padding: 18px 16px 20px;
+    border-radius: 0 0 24px 24px;
+  }
+
+  .wp-account-pill__avatar,
+  .wp-account-pill__fallback {
+    width: 42px;
+    height: 42px;
+  }
+
+  .wp-account-pill__meta strong {
+    font-size: 1.08rem;
   }
 
   .wp-swap-embedded {
@@ -1284,10 +1480,15 @@
     font-size: 0.72rem;
 
     .wp-wallet-action__icon {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 14px;
     }
+  }
+
+  .wp-social-bonus {
+    padding: 15px 14px;
+    border-radius: 20px;
   }
 
   .westan-points-filters {
