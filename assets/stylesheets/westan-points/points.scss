@@ -469,12 +469,8 @@
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 10px;
-
-    @media (max-width: 720px) {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   &__feedback {
@@ -526,6 +522,14 @@
 
     &.is-bluesky {
       background: #0085ff;
+    }
+
+    &.is-tiktok {
+      background: #111114;
+    }
+
+    &.is-threads {
+      background: #111114;
     }
   }
 

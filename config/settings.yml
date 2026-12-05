@@ -36,7 +36,15 @@ plugins:
     client: true
 
   westan_points_social_bluesky_url:
-    default: "https://bsky.app/profile/forumwestan.bsky.social"
+    default: "https://bsky.app/profile/westanbr.bsky.social"
+    client: true
+
+  westan_points_social_tiktok_url:
+    default: "https://www.tiktok.com/@forumwestan"
+    client: true
+
+  westan_points_social_threads_url:
+    default: "https://www.threads.com/@forumwestan"
     client: true
 
   westan_points_vip_group:
