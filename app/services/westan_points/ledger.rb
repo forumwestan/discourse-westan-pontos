@@ -10,6 +10,24 @@ module WestanPoints
     EXPIRATION_GRACE_MONTHS = 1
     EXPIRATION_ANCHOR_MONTH = 3
 
+    SOCIAL_PLATFORMS = {
+      "twitter" => {
+        label: "Twitter / X",
+        description: "Bônus por seguir no Twitter / X",
+        setting: :westan_points_social_twitter_url
+      },
+      "instagram" => {
+        label: "Instagram",
+        description: "Bônus por seguir no Instagram",
+        setting: :westan_points_social_instagram_url
+      },
+      "bluesky" => {
+        label: "Bluesky",
+        description: "Bônus por seguir no Bluesky",
+        setting: :westan_points_social_bluesky_url
+      }
+    }.freeze
+
     class << self
       def process_post(post, action)
         return unless SiteSetting.westan_points_enabled
@@ -262,7 +280,86 @@ module WestanPoints
         remaining_buckets(user_id: user_id)
       end
 
+      def social_missions_for(user)
+        amount = [SiteSetting.westan_points_social_bonus_amount.to_i, 0].max
+        event_keys = SOCIAL_PLATFORMS.keys.map { |platform| social_event_key(user.id, platform) }
+        claimed_keys = Transaction.active.where(user_id: user.id, event_key: event_keys).pluck(:event_key).to_set
+
+        SOCIAL_PLATFORMS.map do |id, config|
+          key = social_event_key(user.id, id)
+          {
+            id: id,
+            label: config[:label],
+            url: SiteSetting.public_send(config[:setting]).to_s.strip,
+            amount: amount,
+            claimed: claimed_keys.include?(key)
+          }
+        end
+      end
+
+      def claim_social_follow!(user:, platform:)
+        key_name = platform.to_s.strip.downcase
+        config = SOCIAL_PLATFORMS[key_name]
+        raise Discourse::InvalidParameters.new(:platform) unless config
+
+        amount = [SiteSetting.westan_points_social_bonus_amount.to_i, 0].max
+        raise Discourse::InvalidAccess.new("Bonificação indisponível no momento.") unless amount.positive?
+
+        event_key = social_event_key(user.id, key_name)
+        now = Time.zone.now
+        already_claimed = false
+        transaction = nil
+
+        Wallet.transaction do
+          existing = Transaction.lock.find_by(event_key: event_key)
+          if existing && existing.reversed_at.nil?
+            already_claimed = true
+            transaction = existing
+            next
+          end
+
+          wallet = locked_wallet(user)
+          wallet.update!(
+            balance: wallet.balance + amount,
+            lifetime_earned: wallet.lifetime_earned + amount
+          )
+          transaction = Transaction.create!(
+            wallet: wallet,
+            user: user,
+            amount: amount,
+            balance_after: wallet.balance,
+            kind: "social_follow",
+            event_key: event_key,
+            source_type: "SocialFollow",
+            description: config[:description],
+            metadata: {
+              platform: key_name,
+              label: config[:label],
+              earned_at: now.iso8601,
+              expires_at: expiration_date_for(now).iso8601
+            },
+            expires_at: expiration_date_for(now)
+          )
+        end
+
+        {
+          transaction: transaction,
+          wallet: Wallet.for_user!(user),
+          already_claimed: already_claimed
+        }
+      rescue ActiveRecord::RecordNotUnique
+        {
+          transaction: Transaction.find_by(event_key: event_key),
+          wallet: Wallet.for_user!(user),
+          already_claimed: true
+        }
+      end
+
       private
+
+      def social_event_key(user_id, platform)
+        "social_follow:#{user_id}:#{platform}"
+      end
 
       def remaining_buckets(user_id:)
         BucketAllocator.remaining(Transaction.active.where(user_id: user_id).order(:id))
@@ -270,6 +367,7 @@ module WestanPoints
 
       def eligible_post?(post)
         return false unless post&.user && post.topic
+        return false unless post.post_number.to_i == 1
         return false if post.deleted_at.present?
         return false unless post.post_type == Post.types[:regular]
         return false unless post.topic.archetype == Archetype.default

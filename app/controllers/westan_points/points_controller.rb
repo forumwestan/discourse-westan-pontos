@@ -25,11 +25,28 @@ module WestanPoints
         wallet: wallet_payload(wallet),
         is_multiplier_eligible: Ledger.multiplier_eligible?(current_user),
         transfer_allowance: TransferService.monthly_allowance(user: current_user),
+        social_missions: Ledger.social_missions_for(current_user),
         rules: rules_payload,
         rewards: rewards.map { |reward| reward_payload(reward, wallet) },
         **history_payload,
         redemptions: Redemption.where(user_id: current_user.id).includes(:reward, :vip_grant).recent_first.limit(30).map { |item| redemption_payload(item) },
         can_manage: current_user.staff?
+      }
+    end
+
+    def claim_social_follow
+      RateLimiter.new(current_user, "westan-points-social-follow", 10, 1.minute).performed!
+      result = Ledger.claim_social_follow!(
+        user: current_user,
+        platform: params.require(:platform)
+      )
+
+      render json: {
+        success: true,
+        already_claimed: result[:already_claimed],
+        transaction: result[:transaction] ? transaction_payload(result[:transaction]) : nil,
+        wallet: wallet_payload(result[:wallet]),
+        social_missions: Ledger.social_missions_for(current_user)
       }
     end
 
@@ -142,9 +159,10 @@ module WestanPoints
 
     def rules_payload
       {
-        points_per_post: SiteSetting.westan_points_per_post.to_i,
+        points_per_post: 0,
         points_per_topic: SiteSetting.westan_points_per_topic.to_i,
         vip_multiplier: SiteSetting.westan_points_vip_multiplier.to_i,
+        social_bonus_amount: SiteSetting.westan_points_social_bonus_amount.to_i,
         vip_group: SiteSetting.westan_points_vip_group.to_s,
         eligible_vip_group: SiteSetting.westan_points_eligible_vip_group.to_s,
         expiration_cycle_months: Ledger::EXPIRATION_CYCLE_MONTHS,

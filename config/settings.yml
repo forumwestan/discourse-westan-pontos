@@ -4,7 +4,7 @@ plugins:
     client: true
 
   westan_points_per_post:
-    default: 1
+    default: 0
     min: 0
     max: 100
     client: true
@@ -19,6 +19,24 @@ plugins:
     default: 2
     min: 1
     max: 10
+    client: true
+
+  westan_points_social_bonus_amount:
+    default: 10
+    min: 0
+    max: 100
+    client: true
+
+  westan_points_social_twitter_url:
+    default: "https://x.com/forumwestan"
+    client: true
+
+  westan_points_social_instagram_url:
+    default: "https://instagram.com/forumwestan"
+    client: true
+
+  westan_points_social_bluesky_url:
+    default: "https://bsky.app/profile/forumwestan.bsky.social"
     client: true
 
   westan_points_vip_group:
