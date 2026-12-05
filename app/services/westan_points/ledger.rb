@@ -25,6 +25,16 @@ module WestanPoints
         label: "Bluesky",
         description: "Bônus por seguir no Bluesky",
         setting: :westan_points_social_bluesky_url
+      },
+      "tiktok" => {
+        label: "TikTok",
+        description: "Bônus por seguir no TikTok",
+        setting: :westan_points_social_tiktok_url
+      },
+      "threads" => {
+        label: "Threads",
+        description: "Bônus por seguir no Threads",
+        setting: :westan_points_social_threads_url
       }
     }.freeze
 

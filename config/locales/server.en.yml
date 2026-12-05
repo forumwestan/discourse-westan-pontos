@@ -8,6 +8,8 @@ en:
     westan_points_social_twitter_url: "Official Westan Twitter / X profile URL for social follow bonus."
     westan_points_social_instagram_url: "Official Westan Instagram profile URL for social follow bonus."
     westan_points_social_bluesky_url: "Official Westan Bluesky profile URL for social follow bonus."
+    westan_points_social_tiktok_url: "Official Westan TikTok profile URL for social follow bonus."
+    westan_points_social_threads_url: "Official Westan Threads profile URL for social follow bonus."
     westan_points_vip_group: "Group used for VIP benefits, including temporary access redeemed with points."
     westan_points_eligible_vip_group: "Paid VIP eligibility group whose members receive the points multiplier."
     westan_points_excluded_categories: "Categories whose posts and topics do not award points."
