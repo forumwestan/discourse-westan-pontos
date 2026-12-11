@@ -688,6 +688,44 @@ export default class WestanPointsHub extends Component {
     return this.activeSection === "redemptions";
   }
 
+  get showGames() {
+    return Boolean(this.data.games?.visible);
+  }
+
+  get isGamesSection() {
+    return this.showGames && this.activeSection === "games";
+  }
+
+  get gamesTabClass() {
+    return this.isGamesSection ? "is-active" : "";
+  }
+
+  get gamesSummary() {
+    return this.withGameLabels(this.data.games || {});
+  }
+
+  get gameRows() {
+    return (this.data.games?.games || []).map((game) => this.withGameLabels(game));
+  }
+
+  withGameLabels(item) {
+    const format = (value) => new Intl.NumberFormat("pt-BR").format(value);
+    const won = Number(item.won || 0);
+    const lost = Number(item.lost || 0);
+    const net = Number(item.net || 0);
+    const plays = Number(item.plays || 0);
+    const sign = net > 0 ? "+" : net < 0 ? "−" : "";
+
+    return {
+      ...item,
+      won_label: won > 0 ? `+${format(won)}` : "0",
+      lost_label: lost > 0 ? `−${format(lost)}` : "0",
+      net_label: `${sign}${format(Math.abs(net))}`,
+      net_class: net > 0 ? "is-positive" : net < 0 ? "is-negative" : "",
+      plays_label: `${format(plays)} ${plays === 1 ? "jogada" : "jogadas"}`,
+    };
+  }
+
   formatDate(value) {
     if (!value) {
       return "";
@@ -1080,6 +1118,12 @@ export default class WestanPointsHub extends Component {
               <span class="wp-wallet-action__icon">{{dIcon "coins"}}</span>
               <span class="wp-wallet-action__label">Minhas trocas</span>
             </button>
+            {{#if this.showGames}}
+              <button type="button" class={{concat "wp-wallet-action " this.gamesTabClass}} aria-pressed={{this.isGamesSection}} data-section="games" {{on "click" this.selectSection}}>
+                <span class="wp-wallet-action__icon">{{dIcon "gamepad"}}</span>
+                <span class="wp-wallet-action__label">Jogos</span>
+              </button>
+            {{/if}}
           </nav>
         </div>
       </header>
@@ -1304,6 +1348,45 @@ export default class WestanPointsHub extends Component {
               </article>
             {{else}}
               <div class="westan-points-empty">Você ainda não realizou trocas.</div>
+            {{/each}}
+          </div>
+        </section>
+      {{/if}}
+
+      {{#if this.isGamesSection}}
+        <section class="westan-points-section wp-games">
+          <div class="westan-points-section__heading">
+            <div><h2>Seus pontos nos jogos</h2></div>
+            {{#if this.data.games.can_play}}<a class="wp-games__play" href="/jogos">Jogar</a>{{/if}}
+          </div>
+
+          <dl class="wp-games__totals">
+            <div class="wp-games__total">
+              <dt>Ganhou</dt>
+              <dd class="is-positive">{{this.gamesSummary.won_label}}</dd>
+              <dd class="wp-games__hint">em prêmios</dd>
+            </div>
+            <div class="wp-games__total">
+              <dt>Perdeu</dt>
+              <dd class="is-negative">{{this.gamesSummary.lost_label}}</dd>
+              <dd class="wp-games__hint">em {{this.gamesSummary.plays_label}}</dd>
+            </div>
+            <div class="wp-games__total is-net">
+              <dt>Resultado</dt>
+              <dd class={{this.gamesSummary.net_class}}>{{this.gamesSummary.net_label}}</dd>
+              <dd class="wp-games__hint">ganhou menos perdeu</dd>
+            </div>
+          </dl>
+
+          <div class="westan-points-list">
+            {{#each this.gameRows as |game|}}
+              <article class={{concat "westan-points-list__row wp-games__row " game.net_class}}>
+                <span>{{dIcon "gamepad"}}</span>
+                <div><strong>{{game.name}}</strong><small>{{game.plays_label}} · ganhou {{game.won}} · perdeu {{game.lost}}</small></div>
+                <b>{{game.net_label}}<small>pontos</small></b>
+              </article>
+            {{else}}
+              <div class="westan-points-empty">Você ainda não jogou. Seus ganhos e perdas aparecerão aqui.</div>
             {{/each}}
           </div>
         </section>

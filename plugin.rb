@@ -3,7 +3,7 @@
 # name: discourse-westan-pontos
 # about: Carteira de pontos e catálogo de benefícios para a comunidade Westan
 # meta_topic_id: 0
-# version: 0.9.2
+# version: 0.10.0
 # authors: Westan
 # url: https://github.com/forumwestan/discourse-westan-pontos
 # required_version: 3.2.0
@@ -23,6 +23,7 @@ register_svg_icon "coins"
 register_svg_icon "arrow-up"
 register_svg_icon "arrow-down"
 register_svg_icon "paper-plane"
+register_svg_icon "gamepad"
 
 module ::WestanPoints
   PLUGIN_NAME = "discourse-westan-pontos"
@@ -38,6 +39,7 @@ after_initialize do
   require_relative "app/models/westan_points/vip_grant"
   require_relative "app/services/westan_points/ledger"
   require_relative "app/services/westan_points/transfer_service"
+  require_relative "app/services/westan_points/game_summary"
   require_relative "app/services/westan_points/vip_access_service"
   require_relative "app/services/westan_points/redemption_service"
   require_relative "app/jobs/scheduled/westan_points_expire_points"

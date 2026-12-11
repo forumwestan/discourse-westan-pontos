@@ -27,6 +27,7 @@ const icons = {
  'coins':'M20 7c0 3-16 3-16 0s16-3 16 0Zm-16 0v10c0 3 16 3 16 0V7M4 12c0 3 16 3 16 0',
  'check':'m5 12 4 4L19 6', 'xmark':'m6 6 12 12M6 18 18 6', 'plus':'M12 4v16M4 12h16',
  'gear':'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ 'gamepad':'M7 7h10a5 5 0 0 1 5 5v2a3 3 0 0 1-6 1H8a3 3 0 0 1-6-1v-2a5 5 0 0 1 5-5ZM7 10v4M5 12h4M16 11h.01M18 13h.01',
  'arrow-up':'M12 20V4m-7 7 7-7 7 7','arrow-down':'M12 4v16m-7-7 7 7 7-7',
 };
 const script = `
@@ -36,7 +37,7 @@ const configMode = params.get('config') === '1';
 const avatar = name => 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="48" fill="#dec5ee"/><text x="48" y="62" text-anchor="middle" fill="#301a40" font-family="sans-serif" font-size="34">'+name+'</text></svg>');
 const state = { can_manage:true, is_multiplier_eligible:true, transfer_allowance:{limit:400,sent:20,remaining:380,resets_at:'2026-10-01T03:00:00Z'}, wallet:{balance:998,lifetime_earned:2012,next_expiration:{amount:194,expires_at:'2026-10-01T03:00:00Z'}},rules:{points_per_post:1,points_per_topic:2,vip_multiplier:2},
  transactions:[{id:1,description:'Recebido de @Andreza',amount:120,origin:'member',counterparty_username:'Andreza',note:'Obrigada pela ajuda!',created_at:'2026-09-19T15:30:00Z'},{id:2,description:'Post publicado',amount:2,origin:'system',created_at:'2026-09-19T14:18:00Z'}],
- rewards:[{id:1,title:'7 dias de VIP',description:'VIP por uma semana.',cost:300,stock:null,can_redeem:true,enabled:true,reward_type:'vip_group_access',duration_days:7,automatic_fulfillment:true}],redemptions:[],admin:{rewards:[],redemptions:[]} };
+ rewards:[{id:1,title:'7 dias de VIP',description:'VIP por uma semana.',cost:300,stock:null,can_redeem:true,enabled:true,reward_type:'vip_group_access',duration_days:7,automatic_fulfillment:true}],redemptions:[],games:params.get('games')==='off'?{visible:false}:params.get('games')==='empty'?{visible:true,can_play:true,won:0,lost:0,net:0,plays:0,games:[]}:{visible:true,can_play:true,won:1340,lost:1485,net:-145,plays:297,games:[{name:'Pedra, Papel, Tesoura',plays:180,won:860,lost:900,net:-40},{name:'Roleta Premiada',plays:81,won:210,lost:405,net:-195},{name:'Palavra do Dia',plays:36,won:270,lost:180,net:90}]},admin:{rewards:[],redemptions:[]} };
 state.admin.rewards = state.rewards.map(x=>({...x}));
 const people = [{id:2,username:'Andreza',name:'Andreza',avatar_template:avatar('A')},{id:3,username:'Naruto',name:'Naruto Geek',avatar_template:avatar('N')},{id:4,username:'Blair',name:'Blair',avatar_template:avatar('B')}];
 let failure = false;

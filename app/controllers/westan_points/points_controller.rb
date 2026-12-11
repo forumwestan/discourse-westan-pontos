@@ -26,6 +26,7 @@ module WestanPoints
         is_multiplier_eligible: Ledger.multiplier_eligible?(current_user),
         transfer_allowance: TransferService.monthly_allowance(user: current_user),
         social_missions: Ledger.social_missions_for(current_user),
+        games: GameSummary.for(user: current_user),
         rules: rules_payload,
         rewards: rewards.map { |reward| reward_payload(reward, wallet) },
         **history_payload,

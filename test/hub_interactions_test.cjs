@@ -161,5 +161,17 @@ function hub() {
   assert.equal(instance.hasSocialMissions, false, 'section hides once all social missions are claimed');
   await instance.claimSocialMission({ currentTarget: { dataset: { platform: 'twitter' } } });
   assert.equal(requests.length, 1, 'claimed social mission must not fire twice');
+  const games = hub();
+  games.activeSection = 'games';
+  assert.equal(games.showGames, false, 'games stay hidden when the server does not offer them');
+  assert.equal(games.isGamesSection, false);
+  games.data = { ...games.data, games: { visible: true, won: 1340, lost: 1485, net: -145, plays: 297, games: [{ name: 'Rocket', won: 20, lost: 5, net: 15, plays: 1 }] } };
+  assert.equal(games.isGamesSection, true);
+  assert.equal(games.gamesSummary.won_label, '+1.340');
+  assert.equal(games.gamesSummary.lost_label, '−1.485');
+  assert.equal(games.gamesSummary.net_label, '−145');
+  assert.equal(games.gameRows[0].net_label, '+15');
+  assert.equal(games.gameRows[0].plays_label, '1 jogada');
+
   console.log('PASS: inline review/cancel/success/error, selection, stale search, double-click, idempotent retry, refresh failure, config access and social follow bonus.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

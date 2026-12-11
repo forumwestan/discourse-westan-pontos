@@ -12,6 +12,10 @@ Transferências não recebem o multiplicador VIP, não aumentam o total de ponto
 
 A página usa as variáveis de cores do Discourse (`--primary` e `--secondary`) para acompanhar o tema ativo. O cartão compacto de saldo e os atalhos ativos usam lilás `#DEC5EE`. O aviso de expiração fica dentro do cartão.
 
+## Jogos (0.10.0)
+
+A aba **Jogos** mostra quanto o membro ganhou (prêmios) e perdeu (pontos usados em jogadas) no plugin `discourse-mini-games`, o resultado e a divisão por jogo. A soma vem do extrato (`source_type = MiniGameRound`) e ignora lançamentos anulados. O item aparece para quem pode jogar ou já jogou; no modo só equipe, os demais membros não o veem.
+
 ## Ajustes de interface (0.6.0)
 
 - Saldo identificado como **Saldo de pontos**, sem repetir a unidade ao lado do número.

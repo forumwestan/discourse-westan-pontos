@@ -220,7 +220,9 @@
 
 .wp-wallet-actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  // Quatro ou cinco itens: "Jogos" só aparece para quem pode jogar ou já jogou.
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: 20px;
   padding-top: 18px;
@@ -231,7 +233,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  // Ícones na mesma linha mesmo quando um nome ocupa duas.
+  justify-content: flex-start;
   gap: 8px;
   padding: 10px 6px;
   border: 1px solid transparent;
@@ -1473,14 +1476,14 @@
   }
 
   .wp-wallet-actions {
-    gap: 6px;
+    gap: 2px;
     margin-top: 16px;
     padding-top: 14px;
   }
 
   .wp-wallet-action {
-    padding: 6px 2px;
-    font-size: 0.72rem;
+    padding: 6px 0;
+    font-size: 0.7rem;
 
     .wp-wallet-action__icon {
       width: 44px;
@@ -1635,4 +1638,91 @@
   .westan-points-balance__icon { width: 34px; height: 34px; }
   .westan-points-transfer { padding: 18px; }
   .westan-points-transfer-stage dl > div { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* ==================== Jogos: ganhos e perdas ==================== */
+
+.wp-games__play {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--wp-pill-fill);
+  color: var(--wp-pill-text) !important;
+  font-weight: 750;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform 120ms var(--wp-ease-out);
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.wp-games__totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.wp-games__total {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--wp-field);
+
+  &.is-net {
+    background: var(--wp-field-deep);
+  }
+
+  dt {
+    color: var(--wp-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 6px 0 0;
+    color: var(--wp-text);
+    font-size: clamp(1.35rem, 3.4vw, 1.8rem);
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  dd.is-positive {
+    color: color-mix(in srgb, #16a34a 70%, var(--wp-text));
+  }
+
+  dd.is-negative {
+    color: color-mix(in srgb, #e11d48 70%, var(--wp-text));
+  }
+
+  dd.wp-games__hint {
+    color: var(--wp-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 600px) {
+  .wp-games__totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wp-games__total.is-net {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-games__play {
+    transition: none;
+  }
 }
