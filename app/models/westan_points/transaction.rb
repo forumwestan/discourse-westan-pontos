@@ -4,7 +4,20 @@ module WestanPoints
   class Transaction < ActiveRecord::Base
     self.table_name = "westan_points_transactions"
 
-    KINDS = %w[post topic redemption refund adjustment expiration transfer_in transfer_out social_follow].freeze
+    # game_play / game_prize: lançamentos do plugin discourse-mini-games (jogada e prêmio).
+    KINDS = %w[
+      post
+      topic
+      redemption
+      refund
+      adjustment
+      expiration
+      transfer_in
+      transfer_out
+      social_follow
+      game_play
+      game_prize
+    ].freeze
 
     belongs_to :wallet, class_name: "WestanPoints::Wallet", inverse_of: :transactions
     belongs_to :user
